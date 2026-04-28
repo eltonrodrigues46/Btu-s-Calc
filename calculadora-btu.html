@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BTU Calc">
+<title>Calculadora BTU/h</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --navy: #0d1b2a;
+    --navy2: #1a2d42;
+    --navy3: #243650;
+    --accent: #2d7dea;
+    --accent2: #1a5fc8;
+    --gold: #f5a623;
+    --success: #27ae60;
+    --danger: #e74c3c;
+    --bg: #f2f5fb;
+    --card: #ffffff;
+    --border: rgba(30,60,120,0.10);
+    --text: #0d1b2a;
+    --text2: #4a6080;
+    --text3: #8a9ab8;
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    position: relative;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--navy);
+    padding: env(safe-area-inset-top, 44px) 20px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .header-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+  }
+
+  .header-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+
+  .header-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  /* RESULT PILL in header */
+  .result-pill {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 32px;
+    font-weight: 500;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .result-unit {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    margin-top: 2px;
+  }
+
+  .result-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+
+  /* CONTENT */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* SECTION */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 4px;
+    margin-bottom: -6px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  /* FIELD ROW */
+  .field {
+    display: flex;
+    align-items: center;
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(30,60,120,0.06);
+    gap: 10px;
+    min-height: 56px;
+  }
+
+  .field:last-child { border-bottom: none; }
+
+  .field-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .field-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .field-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .field-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 1px;
+  }
+
+  .field-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .val-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .unit-label {
+    font-size: 11px;
+    color: var(--text3);
+    min-width: 20px;
+  }
+
+  /* STEPPER */
+  .stepper {
+    display: flex;
+    align-items: center;
+    background: #f0f4fa;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 34px;
+  }
+
+  .step-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 20px;
+    font-weight: 300;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.1s;
+    line-height: 1;
+  }
+
+  .step-btn:active { background: #dce6f5; }
+
+  .step-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 32px;
+    text-align: center;
+    padding: 0 2px;
+  }
+
+  /* SLIDER */
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 90px;
+    height: 4px;
+    background: #dce6f5;
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(45,125,234,0.35);
+  }
+
+  /* SEGMENTED */
+  .segmented {
+    display: flex;
+    background: #eef2fa;
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    flex: 1;
+    padding: 6px 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .seg-btn.active {
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+
+  /* TOGGLE */
+  .toggle {
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: #dce6f5;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+
+  .toggle.on { background: var(--accent); }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* BREAKDOWN */
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    gap: 10px;
+    border-bottom: 1px solid rgba(30,60,120,0.06);
+  }
+
+  .breakdown-item:last-child { border-bottom: none; }
+
+  .breakdown-label {
+    font-size: 13px;
+    color: var(--text2);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .breakdown-bar-wrap {
+    width: 60px;
+    height: 5px;
+    background: #eef2fa;
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .breakdown-bar { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+
+  .breakdown-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  /* AC RECOMMENDATION */
+  .ac-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .ac-card {
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    padding: 12px;
+    text-align: center;
+    background: var(--card);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .ac-card.best {
+    border-color: var(--accent);
+    background: #f0f6ff;
+  }
+
+  .ac-card.best .ac-label { color: var(--accent); }
+
+  .ac-size {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .ac-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+
+  .ac-badge-best {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* TIP */
+  .tip {
+    background: #eef5ff;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #1a3a6a;
+    line-height: 1.5;
+    border-radius: var(--radius-sm);
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    padding: 8px 16px 4px;
+  }
+
+  /* ANIMATE */
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+
+  .pop { animation: pop 0.2s ease; }
+
+  /* Safe area */
+  @supports (padding: env(safe-area-inset-bottom)) {
+    .content { padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-label">Engenharia AVAC</div>
+        <div class="header-title">Calculadora BTU/h</div>
+      </div>
+      <div class="header-icon">❄️</div>
+    </div>
+    <div class="result-pill">
+      <div>
+        <div class="result-number" id="hdr-btu">0</div>
+        <div class="result-unit">BTU/h necessários</div>
+      </div>
+      <div class="result-badge" id="hdr-ac">—</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- AMBIENTE -->
+    <div class="section-label">Ambiente</div>
+    <div class="card">
+
+      <div class="field">
+        <div class="field-icon" style="background:#eef3fe;">📐</div>
+        <div class="field-info">
+          <div class="field-name">Área</div>
+          <div class="field-sub">Metros quadrados do ambiente</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('area',-1)">−</button>
+            <span class="step-val" id="area-v">20</span>
+            <button class="step-btn" onclick="adj('area',1)">+</button>
+          </div>
+          <span class="unit-label">m²</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#fff4e6;">📏</div>
+        <div class="field-info">
+          <div class="field-name">Pé-direito</div>
+          <div class="field-sub">Altura do teto</div>
+        </div>
+        <div class="field-control">
+          <div class="slider-wrap">
+            <input type="range" id="pe-slider" min="20" max="50" step="5" value="25"
+              oninput="state.pe=this.value/10; document.getElementById('pe-v').textContent=parseFloat(this.value/10).toFixed(1); calc()">
+            <span class="step-val" id="pe-v" style="min-width:30px;">2.5</span>
+          </div>
+          <span class="unit-label">m</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#f0fff4;">🧱</div>
+        <div class="field-info">
+          <div class="field-name">Tipo de parede</div>
+          <div class="field-sub">Material da construção</div>
+        </div>
+        <div class="field-control" style="flex-direction:column; align-items:flex-end; gap:4px;">
+          <div class="segmented" style="font-size:11px;">
+            <button class="seg-btn active" id="parede-leve" onclick="setParede('leve')">Leve</button>
+            <button class="seg-btn" id="parede-media" onclick="setParede('media')">Média</button>
+            <button class="seg-btn" id="parede-pesada" onclick="setParede('pesada')">Pesada</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ABERTURAS -->
+    <div class="section-label">Aberturas</div>
+    <div class="card">
+
+      <div class="field">
+        <div class="field-icon" style="background:#fffbea;">🪟</div>
+        <div class="field-info">
+          <div class="field-name">Janelas</div>
+          <div class="field-sub">400 BTU/h cada</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('janelas',-1)">−</button>
+            <span class="step-val" id="janelas-v">2</span>
+            <button class="step-btn" onclick="adj('janelas',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#fef0f0;">🚪</div>
+        <div class="field-info">
+          <div class="field-name">Portas externas</div>
+          <div class="field-sub">Acesso ao exterior</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('portas',-1)">−</button>
+            <span class="step-val" id="portas-v">1</span>
+            <button class="step-btn" onclick="adj('portas',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SOLAR -->
+    <div class="section-label">Incidência Solar</div>
+    <div class="card">
+
+      <div class="field">
+        <div class="field-icon" style="background:#fff8e1;">☀️</div>
+        <div class="field-info">
+          <div class="field-name">Exposição solar</div>
+          <div class="field-sub" id="sol-sub">Sem incidência direta</div>
+        </div>
+        <div class="field-control" style="flex-direction:column; align-items:flex-end; gap:4px;">
+          <div class="segmented">
+            <button class="seg-btn active" id="sol-sombra" onclick="setSol('sombra')">Sombra</button>
+            <button class="seg-btn" id="sol-indireta" onclick="setSol('indireta')">Indireta</button>
+            <button class="seg-btn" id="sol-direta" onclick="setSol('direta')">Direta</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#e8f5e9;">🧭</div>
+        <div class="field-info">
+          <div class="field-name">Orientação da fachada</div>
+          <div class="field-sub" id="orient-sub">Norte (+5%)</div>
+        </div>
+        <div class="field-control" style="flex-direction:column; align-items:flex-end; gap:4px;">
+          <div class="segmented" style="font-size:11px;">
+            <button class="seg-btn active" id="ori-norte" onclick="setOrient('norte')">N</button>
+            <button class="seg-btn" id="ori-sul" onclick="setOrient('sul')">S</button>
+            <button class="seg-btn" id="ori-leste" onclick="setOrient('leste')">L</button>
+            <button class="seg-btn" id="ori-oeste" onclick="setOrient('oeste')">O</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#fce4ec;">🌡️</div>
+        <div class="field-info">
+          <div class="field-name">Temperatura externa</div>
+          <div class="field-sub">Média do verão local</div>
+        </div>
+        <div class="field-control">
+          <div class="slider-wrap">
+            <input type="range" id="temp-slider" min="20" max="45" step="1" value="35"
+              oninput="state.temp=parseInt(this.value); document.getElementById('temp-v').textContent=this.value; calc()">
+            <span class="step-val" id="temp-v" style="min-width:28px;">35</span>
+          </div>
+          <span class="unit-label">°C</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- OCUPANTES E EQUIPAMENTOS -->
+    <div class="section-label">Ocupantes e Equipamentos</div>
+    <div class="card">
+
+      <div class="field">
+        <div class="field-icon" style="background:#e8f5e9;">👤</div>
+        <div class="field-info">
+          <div class="field-name">Pessoas</div>
+          <div class="field-sub">600 BTU/h por pessoa</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('pessoas',-1)">−</button>
+            <span class="step-val" id="pessoas-v">2</span>
+            <button class="step-btn" onclick="adj('pessoas',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#ede7f6;">💻</div>
+        <div class="field-info">
+          <div class="field-name">Computadores</div>
+          <div class="field-sub">400 BTU/h cada</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('computadores',-1)">−</button>
+            <span class="step-val" id="computadores-v">1</span>
+            <button class="step-btn" onclick="adj('computadores',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#fff3e0;">📺</div>
+        <div class="field-info">
+          <div class="field-name">Eletrodomésticos</div>
+          <div class="field-sub">TV, impressora, etc.</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('eletro',-1)">−</button>
+            <span class="step-val" id="eletro-v">0</span>
+            <button class="step-btn" onclick="adj('eletro',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#fce4ec;">💡</div>
+        <div class="field-info">
+          <div class="field-name">Lâmpadas incandescentes</div>
+          <div class="field-sub">100W cada (LED não conta)</div>
+        </div>
+        <div class="field-control">
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('lampadas',-1)">−</button>
+            <span class="step-val" id="lampadas-v">0</span>
+            <button class="step-btn" onclick="adj('lampadas',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- AMBIENTE ESPECIAL -->
+    <div class="section-label">Características Especiais</div>
+    <div class="card">
+
+      <div class="field">
+        <div class="field-icon" style="background:#e3f2fd;">🔥</div>
+        <div class="field-info">
+          <div class="field-name">Cozinha / fogão</div>
+          <div class="field-sub">Ambiente com geração de calor</div>
+        </div>
+        <button class="toggle" id="toggle-cozinha" onclick="toggleFeature('cozinha')"></button>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#e8f5e9;">🪜</div>
+        <div class="field-info">
+          <div class="field-name">Laje / teto exposto ao sol</div>
+          <div class="field-sub">Sem forro ou telha acima</div>
+        </div>
+        <button class="toggle" id="toggle-laje" onclick="toggleFeature('laje')"></button>
+      </div>
+
+      <div class="field">
+        <div class="field-icon" style="background:#f3e5f5;">🌫️</div>
+        <div class="field-info">
+          <div class="field-name">Alta umidade</div>
+          <div class="field-sub">Ambiente úmido (banheiro, etc.)</div>
+        </div>
+        <button class="toggle" id="toggle-umidade" onclick="toggleFeature('umidade')"></button>
+      </div>
+
+    </div>
+
+    <!-- RESULTADO DETALHADO -->
+    <div class="section-label">Detalhamento</div>
+    <div class="card" id="breakdown-card"></div>
+
+    <!-- APARELHOS RECOMENDADOS -->
+    <div class="section-label">Aparelhos Recomendados</div>
+    <div class="ac-grid" id="ac-grid"></div>
+
+    <!-- DICA -->
+    <div class="tip" id="tip-box"></div>
+
+    <!-- LEGENDA -->
+    <div class="card" style="padding: 14px 16px;">
+      <div style="font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 8px; text-transform:uppercase; letter-spacing:1px;">Fatores de cálculo</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap: 6px 12px;">
+        <div style="font-size:11px; color:var(--text3);">📐 Área base</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">600 BTU/m²</div>
+        <div style="font-size:11px; color:var(--text3);">📏 Pé-direito &gt;2.5m</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+5% por 0.5m</div>
+        <div style="font-size:11px; color:var(--text3);">🪟 Janela</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+400 BTU</div>
+        <div style="font-size:11px; color:var(--text3);">🚪 Porta externa</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+300 BTU</div>
+        <div style="font-size:11px; color:var(--text3);">👤 Pessoa</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+600 BTU</div>
+        <div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace; color:var(--text3);">💻 Computador</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+400 BTU</div>
+        <div style="font-size:11px; color:var(--text3);">📺 Eletrodoméstico</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+250 BTU</div>
+        <div style="font-size:11px; color:var(--text3);">💡 Lâmpada 100W</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+341 BTU</div>
+        <div style="font-size:11px; color:var(--text3);">☀️ Sol indireto</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">×1.10</div>
+        <div style="font-size:11px; color:var(--text3);">☀️ Sol direto</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">×1.20</div>
+        <div style="font-size:11px; color:var(--text3);">🌡️ Temp &gt;35°C</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">+3% por °C</div>
+        <div style="font-size:11px; color:var(--text3);">🔥 Cozinha</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">×1.30</div>
+        <div style="font-size:11px; color:var(--text3);">🪜 Laje exposta</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">×1.15</div>
+        <div style="font-size:11px; color:var(--text3);">🌫️ Alta umidade</div><div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">×1.10</div>
+      </div>
+    </div>
+
+    <div class="footer">NBR 16401 · ABNT · ASHRAE 62.1<br>Referência técnica para AVAC residencial e comercial</div>
+
+  </div>
+</div>
+
+<script>
+const state = {
+  area: 20, pe: 2.5, parede: 'leve',
+  janelas: 2, portas: 1,
+  sol: 'sombra', orient: 'norte', temp: 35,
+  pessoas: 2, computadores: 1, eletro: 0, lampadas: 0,
+  cozinha: false, laje: false, umidade: false
+};
+
+const PAREDE_FATOR = { leve: 1.0, media: 0.97, pesada: 0.93 };
+const SOL_FATOR = { sombra: 1.0, indireta: 1.10, direta: 1.20 };
+const SOL_SUB = { sombra: 'Sem incidência direta', indireta: 'Sol indireto (+10%)', direta: 'Sol direto (+20%)' };
+const ORIENT_FATOR = { norte: 1.05, sul: 1.0, leste: 1.08, oeste: 1.10 };
+const ORIENT_SUB = { norte: 'Norte — maior insolação (+5%)', sul: 'Sul — menor insolação (neutro)', leste: 'Leste — manhã (+8%)', oeste: 'Oeste — tarde (+10%)' };
+const AC_SIZES = [7000,9000,12000,18000,24000,30000,36000,48000,60000];
+
+function fmt(n) { return Math.round(n).toLocaleString('pt-BR'); }
+
+function calcBTU() {
+  const base = state.area * 600;
+  const pe_add = state.pe > 2.5 ? base * (Math.round((state.pe - 2.5) / 0.5) * 0.05) : 0;
+  const janelas_add = state.janelas * 400;
+  const portas_add = state.portas * 300;
+  const pessoas_add = state.pessoas * 600;
+  const comp_add = state.computadores * 400;
+  const eletro_add = state.eletro * 250;
+  const lamp_add = state.lampadas * 341;
+  const subtotal = base + pe_add + janelas_add + portas_add + pessoas_add + comp_add + eletro_add + lamp_add;
+
+  let fator = PAREDE_FATOR[state.parede];
+  fator *= SOL_FATOR[state.sol];
+  fator *= ORIENT_FATOR[state.orient];
+  if (state.temp > 35) fator *= 1 + (state.temp - 35) * 0.03;
+  if (state.cozinha) fator *= 1.30;
+  if (state.laje) fator *= 1.15;
+  if (state.umidade) fator *= 1.10;
+
+  const total = Math.round(subtotal * fator);
+  return { base, pe_add, janelas_add, portas_add, pessoas_add, comp_add, eletro_add, lamp_add, subtotal, fator, total };
+}
+
+function getAC(btu) {
+  for (const s of AC_SIZES) { if (s >= btu) return s; }
+  return AC_SIZES[AC_SIZES.length - 1];
+}
+
+function fmtK(n) { return n >= 1000 ? (n/1000).toFixed(0) + 'k' : n; }
+
+function getTip(s, btu) {
+  if (s.cozinha) return '🔥 Cozinhas têm carga térmica muito elevada. Mantenha o ar-condicionado afastado do fogão e considere exaustor auxiliar.';
+  if (s.sol === 'direta' && s.orient === 'oeste') return '☀️ Fachada oeste com sol direto: combinação crítica. Películas reflexivas podem reduzir a demanda em até 18%.';
+  if (s.laje) return '🏗️ Laje exposta ao sol é um dos maiores ganhos de calor. Instalar forro ou telhado verde pode eliminar esse fator completamente.';
+  if (s.computadores >= 5) return '🖥️ Sala de servidores ou ambiente técnico? Considere um sistema de ar-condicionado dedicado com redundância.';
+  if (s.area > 50) return '📐 Para ambientes acima de 50m², 2 splits bem posicionados garantem melhor distribuição do ar-frio do que 1 aparelho central.';
+  if (s.temp >= 40) return '🌡️ Temperatura extrema. Além do BTU calculado, priorize isolamento de paredes e telhado para reduzir consumo de energia.';
+  if (btu <= 9000) return '✅ Ambiente pequeno e bem dimensionado. Um split de 9.000 BTU/h cobrirá com folga e ainda economizará energia.';
+  return '✅ Cálculo conforme NBR 16401. Adicione 10-15% de margem se o ambiente concentrar muitas pessoas simultaneamente.';
+}
+
+function renderBreakdown(d) {
+  const max = d.total;
+  const pct = v => Math.round(Math.min(100, (v / max) * 100));
+  const colors = ['#2d7dea','#2d7dea','#2d7dea','#2d7dea','#27ae60','#7c4dff','#ff9800','#f5a623'];
+
+  const rows = [
+    { icon:'📐', label:`Área (${state.area}m²)`, val: d.base, color:'#2d7dea' },
+    state.pe > 2.5 ? { icon:'📏', label:`Pé-direito (${parseFloat(state.pe).toFixed(1)}m)`, val: d.pe_add, color:'#3d8cf0' } : null,
+    d.janelas_add ? { icon:'🪟', label:`Janelas (×${state.janelas})`, val: d.janelas_add, color:'#26a69a' } : null,
+    d.portas_add ? { icon:'🚪', label:`Portas ext. (×${state.portas})`, val: d.portas_add, color:'#26a69a' } : null,
+    d.pessoas_add ? { icon:'👤', label:`Pessoas (×${state.pessoas})`, val: d.pessoas_add, color:'#27ae60' } : null,
+    d.comp_add ? { icon:'💻', label:`Computadores (×${state.computadores})`, val: d.comp_add, color:'#7c4dff' } : null,
+    d.eletro_add ? { icon:'📺', label:`Eletrodomésticos (×${state.eletro})`, val: d.eletro_add, color:'#ff9800' } : null,
+    d.lamp_add ? { icon:'💡', label:`Lâmpadas (×${state.lampadas})`, val: d.lamp_add, color:'#ffb300' } : null,
+  ].filter(Boolean);
+
+  const fatorPct = Math.round((d.fator - 1) * 100);
+
+  document.getElementById('breakdown-card').innerHTML = rows.map(r => `
+    <div class="breakdown-item">
+      <span class="breakdown-label">${r.icon} ${r.label}</span>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" style="width:${pct(r.val)}%;background:${r.color};"></div></div>
+      <span class="breakdown-val">${fmt(r.val)}</span>
+    </div>
+  `).join('') + `
+    <div class="breakdown-item" style="background:#f8f0ff;">
+      <span class="breakdown-label">⚡ Fator combinado</span>
+      <div class="breakdown-bar-wrap"><div class="breakdown-bar" style="width:${Math.min(100,fatorPct)}%;background:#9c27b0;"></div></div>
+      <span class="breakdown-val" style="color:#7c4dff;">×${d.fator.toFixed(2)}</span>
+    </div>
+  `;
+}
+
+function renderAC(total) {
+  const rec = getAC(total);
+  const idx = AC_SIZES.indexOf(rec);
+  const next = idx < AC_SIZES.length - 1 ? AC_SIZES[idx + 1] : null;
+  const prev = idx > 0 ? AC_SIZES[idx - 1] : null;
+
+  let html = `<div class="ac-card best">
+    <div class="ac-size">${fmtK(rec)}</div>
+    <div class="ac-label">BTU/h</div>
+    <div class="ac-badge-best">✓ Recomendado</div>
+  </div>`;
+
+  if (next) html += `<div class="ac-card">
+    <div class="ac-size">${fmtK(next)}</div>
+    <div class="ac-label">BTU/h</div>
+    <div style="font-size:10px;color:var(--text3);margin-top:4px;">Margem extra</div>
+  </div>`;
+
+  document.getElementById('ac-grid').innerHTML = html;
+}
+
+function calc() {
+  const d = calcBTU();
+  document.getElementById('hdr-btu').textContent = fmt(d.total);
+  document.getElementById('hdr-ac').textContent = fmtK(getAC(d.total)) + ' BTU/h';
+  renderBreakdown(d);
+  renderAC(d.total);
+  document.getElementById('tip-box').textContent = getTip(state, d.total);
+}
+
+function adj(field, delta) {
+  const cfg = { area:[1,300], janelas:[0,20], portas:[0,10], pessoas:[0,50], computadores:[0,30], eletro:[0,20], lampadas:[0,30] };
+  const [mn, mx] = cfg[field];
+  state[field] = Math.max(mn, Math.min(mx, state[field] + delta));
+  document.getElementById(field + '-v').textContent = state[field];
+  const el = document.getElementById(field + '-v');
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  calc();
+}
+
+function setParede(v) {
+  state.parede = v;
+  ['leve','media','pesada'].forEach(k => document.getElementById('parede-'+k).classList.toggle('active', k===v));
+  calc();
+}
+
+function setSol(v) {
+  state.sol = v;
+  ['sombra','indireta','direta'].forEach(k => document.getElementById('sol-'+k).classList.toggle('active', k===v));
+  document.getElementById('sol-sub').textContent = SOL_SUB[v];
+  calc();
+}
+
+function setOrient(v) {
+  state.orient = v;
+  ['norte','sul','leste','oeste'].forEach(k => document.getElementById('ori-'+k).classList.toggle('active', k===v));
+  document.getElementById('orient-sub').textContent = ORIENT_SUB[v];
+  calc();
+}
+
+function toggleFeature(f) {
+  state[f] = !state[f];
+  document.getElementById('toggle-'+f).classList.toggle('on', state[f]);
+  calc();
+}
+
+calc();
+</script>
+</body>
+</html>
